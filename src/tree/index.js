@@ -5,24 +5,26 @@ import './index.css'
 export default function Tree() {
     const [data, setData] = useState(treeData);
 
-    const renderNode = (node, level = 0) => {
+    const renderNode = (node, level = 0, path = []) => {
         return (
-            <div key={node.name}>
+            <div key={`${path.join('-')}-${node.name}`}>
                 <div className={`tree-node level-${level}`}>
                     {node.name}
                     <input 
                         type="text" 
                         className="node-input"
-                        onKeyPress={(e) => handleAddChild(e, node)}
+                        onKeyPress={(e) => handleAddChild(e, path)}
                         placeholder="Add child..."
                     />
                 </div>
-                {node.children && node.children.map(child => renderNode(child, level + 1))}
+                {node.children && node.children.map((child, index) => 
+                    renderNode(child, level + 1, [...path, index])
+                )}
             </div>
         );
     };
 
-    const handleAddChild = (e, parentNode) => {
+    const handleAddChild = (e, path) => {
         if (e.key === 'Enter' && e.target.value.trim()) {
             const newChild = {
                 name: e.target.value.trim(),
@@ -31,18 +33,16 @@ export default function Tree() {
             
             // Create a deep copy of the data and add the new child
             const newData = JSON.parse(JSON.stringify(data));
-            const findAndAddChild = (node) => {
-                if (node.name === parentNode.name) {
-                    node.children.push(newChild);
-                    return true;
-                }
-                for (let child of node.children) {
-                    if (findAndAddChild(child)) return true;
-                }
-                return false;
-            };
             
-            findAndAddChild(newData);
+            // Navigate to the target node using the path
+            let targetNode = newData;
+            for (let index of path) {
+                targetNode = targetNode.children[index];
+            }
+            
+            // Add the new child to the target node
+            targetNode.children.push(newChild);
+            
             setData(newData);
             e.target.value = '';
         }
